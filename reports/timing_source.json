@@ -1,0 +1,48 @@
+{
+  "repository": "Anthropic/EconomicIndex",
+  "revision": "f2c8dc763ffb71835f6d1a05b76cd4e67351c2a9",
+  "source_file": "v1.0/claude_ai.csv",
+  "source_csv_sha256": "ed3f25026ca2d7664eb33d19bfb4e2385cb35cdb93e71da417ab48981eaa3e2f",
+  "storage": "Hugging Face auto-converted Parquet (source revision and row counts verified)",
+  "parquet_shards": [
+    {
+      "name": "0000.parquet",
+      "bytes": 77146729,
+      "sha256": "a5c3597338b5a417b353a04a96a0a770c8827a33f4f40564d7bc2c24065bf4ab"
+    },
+    {
+      "name": "0001.parquet",
+      "bytes": 81971216,
+      "sha256": "237e3abc0852b0a33276b2e5ae04777667cc7ba42c911da7fe18cbe3038c7131"
+    },
+    {
+      "name": "0002.parquet",
+      "bytes": 80794398,
+      "sha256": "2063b011fd44c932156a815dc78b30c416daa7cf2d13f5154dc756574a65910b"
+    },
+    {
+      "name": "0003.parquet",
+      "bytes": 83070255,
+      "sha256": "c261c86d23ce9cf4a0cd9663283c4c11153e0310c575f2458c5d89996f030702"
+    },
+    {
+      "name": "0004.parquet",
+      "bytes": 73270784,
+      "sha256": "2c70ec97c7df805ee4f1cff9c419ce5dd90d0bb4c365cb590a39096c36047f18"
+    }
+  ],
+  "release": "2026-10",
+  "version": "1.0",
+  "metric": "collaboration_bucket_automation_pct",
+  "source": "claude_ai",
+  "geography": "GLOBAL",
+  "ontology": "O*NET 30.2",
+  "first_calendar_month": "2024-04-01",
+  "last_calendar_month": "2026-10-01",
+  "observed_cells": 19578,
+  "excluded_unmatched_code_rows": 0,
+  "occupations": 712,
+  "train_eligible": 584,
+  "test_eligible": 587,
+  "latest_eligible": 596
+}

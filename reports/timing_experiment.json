@@ -1,0 +1,27 @@
+{
+  "selected_trained_model": "Pooled Ridge",
+  "comparison_reference": "Three-month mean",
+  "validation_mae": 3.8202079696280093,
+  "test_mae": 4.319913492928147,
+  "reference_validation_mae": 3.6118780495299334,
+  "reference_test_mae": 4.371199289567432,
+  "approved_horizons": [],
+  "overall_gate_passed": false,
+  "test_roles": 587,
+  "test_interval_coverage80": 0.7166808752486502,
+  "backtest": "retrospective single-release chronological holdout",
+  "train_end": "2025-09-01",
+  "validation_end": "2026-03-01",
+  "test_end": "2026-09-01",
+  "min_history": 12,
+  "minimum_evaluated_roles": 20,
+  "training_config": {
+    "model_id": "amazon/chronos-2",
+    "model_revision": "915ec4364a8c2ad819c5cbfaf17fb092943969b0",
+    "steps": 250,
+    "batch": 32,
+    "lora_lr": 1e-05,
+    "seed": 42,
+    "chronos_version": "3.0.0"
+  }
+}
