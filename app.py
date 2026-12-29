@@ -1,10 +1,11 @@
-"""FutureProof AI — usability release V5.
+"""FutureProof AI — usability release V5.1.
 
 Drop-in interface for the existing occupation, exposure and career runtime.
 Timing results are read from the validated offline export. No model or data
 changes, no new training, and no fabricated timing assumptions.
 """
 import html
+import inspect
 import json
 import hashlib
 import math
@@ -28,7 +29,7 @@ STYLE = """
 }
 [data-testid="stAppViewContainer"] {background:var(--paper);}
 [data-testid="stHeader"] {background:rgba(246,247,244,.97);}
-[data-testid="stMainBlockContainer"], .block-container {max-width:1160px; padding:2.1rem 2rem 3.5rem;}
+[data-testid="stMainBlockContainer"], .block-container {max-width:1160px; padding:4rem 2rem 3.5rem;}
 h1,h2,h3,h4 {color:var(--ink);letter-spacing:-.025em;}
 [data-testid="stVerticalBlockBorderWrapper"] {border-color:var(--edge)!important;border-radius:14px!important;background:white;}
 [data-testid="stExpander"] details {border-color:var(--edge);border-radius:10px;background:#fff;}
@@ -68,16 +69,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .fp-search-guide {padding:.85rem 0;border-bottom:1px solid var(--edge);}
 .fp-search-guide:last-child {border-bottom:0;}
 .fp-search-guide b {color:var(--ink);font-size:15px;display:block;margin-bottom:.2rem;}
+.fp-bar-label span {min-width:0;overflow-wrap:anywhere;}
 .fp-bar-item {padding:.55rem 0;border-bottom:1px solid #EDF1ED;}
 .fp-bar-label {color:var(--ink);display:flex;align-items:flex-start;gap:12px;justify-content:space-between;font-size:14px;line-height:1.45;}
-.fp-bar-label b {white-space:nowrap;}
+.fp-bar-label b {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .fp-bar-track {height:7px;border-radius:8px;background:#E7EEE8;margin:.4rem 0 .2rem;overflow:hidden;}
 .fp-bar-track>div {height:100%;border-radius:8px;}
 .fp-timeline-meta {color:var(--accent);font-size:13px;font-weight:700;line-height:1.4;margin:.1rem 0 .2rem;}
 .fp-timeline-title {font-size:18px;font-weight:730;line-height:1.3;color:var(--ink);}
 .fp-footer {color:var(--muted);font-size:12px;line-height:1.5;border-top:1px solid var(--edge);padding-top:.8rem;margin-top:1.6rem;}
 @media(max-width:700px) {
- [data-testid="stMainBlockContainer"],.block-container {padding:1.05rem 1rem 2.7rem;}
+ [data-testid="stMainBlockContainer"],.block-container {padding:4rem 1rem 2.7rem;}
  .fp-heading h1 {font-size:29px;letter-spacing:-.75px;}
  .fp-heading p {font-size:15px;}
  .fp-kpi {min-height:0;padding:12px 14px;}
@@ -249,6 +251,49 @@ def go(page):
         state["week_edit_base"]=state["week_draft"].copy()
         state["week_revision"]+=1
     state["page"]=page
+
+
+def reset_scroll_on_navigation():
+    """Reset only on step changes. Keep filters, forms and other reruns in place."""
+    previous = S.get("_fp_visible_step")
+    current = state["page"]
+    S["_fp_visible_step"] = current
+    if previous is None or previous == current:
+        return
+    # A distinct marker also makes consecutive transitions execute if Streamlit
+    # reuses a component at the same location. No user-entered text enters JS.
+    S["_fp_scroll_id"] = int(S.get("_fp_scroll_id", 0)) + 1
+    script = """<script>
+    (() => {
+        const doc = FP_DOCUMENT;
+        const view = doc.defaultView;
+        const top = () => {
+            const main = doc.querySelector('[data-testid="stMain"]') ||
+                         doc.querySelector('section.main');
+            if (main) main.scrollTo({top: 0, left: 0, behavior: 'instant'});
+            if (doc.scrollingElement) doc.scrollingElement.scrollTop = 0;
+        };
+        // The outgoing button can briefly retain focus during the rerender.
+        // Move keyboard focus to the new heading without scrolling it into view.
+        view.requestAnimationFrame(() => {
+            const title = doc.querySelector('.fp-heading h1');
+            if (title) {
+                title.setAttribute('tabindex', '-1');
+                title.focus({preventScroll: true});
+            }
+            top();
+            view.requestAnimationFrame(top);
+        });
+    })();
+    </script>"""
+    script += f'<!-- transition {S["_fp_scroll_id"]} -->'
+    if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+        st.html(script.replace("FP_DOCUMENT", "document"), unsafe_allow_javascript=True)
+    else:
+        # Older supported Streamlit versions render HTML in an iframe.
+        from streamlit.components.v1 import html as component_html
+        component_html(script.replace("FP_DOCUMENT", "window.parent.document"),
+                       height=0, scrolling=False)
 
 def choose_target(code):
     state["target"]=code
@@ -582,6 +627,72 @@ def workload_editor(code):
             if button("Apply changes",wk("apply_week"),type="primary",disabled=bool(error)):
                 save_workweek(draft)
 
+
+def task_extremes(scored):
+    """Return up to five distinct tasks from either end of the saved scores.
+
+    Keep the same task out of opposite lists. A tie across the middle
+    belongs on one side only. Full scores remain in the expanded table.
+    """
+    tasks = scored.loc[scored.hours.gt(0) & scored.score.notna()].copy()
+    tasks = tasks.sort_values(["score", "hours", "task"],
+                              ascending=[True, False, True]).reset_index(drop=True)
+    if len(tasks) < 2 or tasks.score.nunique() == 1:
+        return tasks.head(5), tasks.iloc[:0]
+    # Pick the closest score break to the midpoint for a short work week.
+    # Each list is limited to five, even for much larger task inventories.
+    breaks = np.flatnonzero(tasks.score.to_numpy()[1:] != tasks.score.to_numpy()[:-1]) + 1
+    cut = min(breaks, key=lambda n: abs(2 * n - len(tasks)))
+    low = tasks.iloc[:cut].head(5)
+    high = tasks.iloc[cut:].sort_values(["score", "hours", "task"],
+                                       ascending=[False, False, True]).head(5)
+    return high, low
+
+
+def show_task_rows(rows):
+    for row in rows.itertuples():
+        score = min(100, max(0, float(row.score) * 100))
+        color = "#98531E" if score >= 75 else "#146C59"
+        rich(f'<div class="fp-bar-item"><div class="fp-bar-label">'
+             f'<span>{esc(row.task)}</span><b>{score:.1f}/100</b></div>'
+             f'<div class="fp-bar-track" aria-hidden="true">'
+             f'<div style="width:{score:.2f}%;background:{color}"></div></div>'
+             f'<span class="fp-mini">{row.hours:.1f} hours/week · {esc(row.source)}</span></div>')
+
+
+def render_task_rankings(scored):
+    high, low = task_extremes(scored)
+    if high.empty:
+        return
+    if low.empty:
+        # A single scored task or identical scores cannot support a comparison.
+        with st.container(border=True):
+            st.subheader("Task exposure")
+            st.caption("Only one task has time assigned." if len(scored) == 1 else
+                       "All assessed tasks have the same exposure score.")
+            show_task_rows(high)
+    else:
+        most_column, least_column = st.columns(2, gap="medium")
+        for column, title, rows, order in (
+            (most_column, "Tasks most exposed to AI", high, "highest"),
+            (least_column, "Tasks least exposed to AI", low, "lowest"),
+        ):
+            with column:
+                with st.container(border=True):
+                    st.subheader(title)
+                    st.caption(f"Ranked from the {order} score in your work week.")
+                    show_task_rows(rows)
+    with st.expander("All task exposure scores"):
+        full = scored.assign(exposure=(100 * scored.score).round(1)).sort_values(
+            ["score", "hours"], ascending=[False, False])
+        st.dataframe(full[["task", "hours", "exposure", "source"]], hide_index=True,
+                     width="stretch", column_config={
+                         "task": "Task",
+                         "hours": st.column_config.NumberColumn("Hours/week", format="%.1f"),
+                         "exposure": st.column_config.NumberColumn("Exposure /100", format="%.1f"),
+                         "source": "Source"})
+        st.caption("Hours reflect your saved work week. Scores estimate how much AI could change task execution.")
+
 def exposure_page():
     code=state["role"];ref=cat.loc[code]
     headline("Understand your AI exposure",f"See how AI may change the work of a {role_label(code)}, then explore alternative careers.")
@@ -602,21 +713,7 @@ def exposure_page():
         else:st.write("No reference workload could be prepared. Add tasks if you want a personal score, or continue without it.")
         workload_editor(code)
     if state["scored"] is not None and not state["scored"].empty:
-        with st.container(border=True):
-            st.subheader("Tasks most exposed to AI")
-            st.caption("Ranked by task exposure index. Hours show your saved allocation, not time saved by AI.")
-            ranked=state["scored"].sort_values(["score","hours"],ascending=[False,False]).head(5)
-            for row in ranked.itertuples():
-                score=min(100,max(0,float(row.score)*100))
-                color="#98531E" if score>=75 else "#146C59"
-                rich(f'<div class="fp-bar-item"><div class="fp-bar-label"><span>{esc(row.task)}</span><b>{score:.0f}/100</b></div>'
-                     f'<div class="fp-bar-track"><div style="width:{score:.2f}%;background:{color}"></div></div>'
-                     f'<span class="fp-mini">{row.hours:.1f} hours/week · {esc(row.source)}</span></div>')
-            with st.expander("All task exposure scores"):
-                full=state["scored"].assign(exposure=(100*state["scored"].score).round(1)).sort_values("score",ascending=False)
-                st.dataframe(full[["task","hours","exposure","source"]],hide_index=True,width="stretch",column_config={
-                    "task":"Task","hours":st.column_config.NumberColumn("Hours/week",format="%.1f"),
-                    "exposure":st.column_config.NumberColumn("Exposure /100",format="%.1f"),"source":"Source"})
+        render_task_rankings(state["scored"])
     with st.container(border=True):
         render_timing(code)
     with st.expander("How to interpret the evidence"):
@@ -816,3 +913,6 @@ with st.expander("About FutureProof AI"):
     st.caption("This is decision support, not a job-loss prediction, personalized hiring recommendation or qualification guarantee. Your selections remain in the current session unless you download a roadmap.")
     st.markdown("[O*NET](https://www.onetonline.org/) · [Anthropic Economic Index](https://huggingface.co/datasets/Anthropic/EconomicIndex)")
 rich('<footer class="fp-footer">FutureProof AI · Evidence-based career exploration</footer>')
+
+# Run after the destination content has been sent to the browser.
+reset_scroll_on_navigation()
