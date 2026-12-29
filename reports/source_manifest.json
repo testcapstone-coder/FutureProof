@@ -1,0 +1,32 @@
+{
+  "tasks.tsv": [
+    "MIT-WAL/Gemini_3.1_202_Task_AI_Exposure_Scores",
+    "c0b55cec3dcfb5984be2ab6aa70a0ce59895a7a8",
+    "full_labelset_new.tsv",
+    "d85ebcff985ee0131615ba964dbce95f04e6538da6f35ccf74f67f96254cc63c"
+  ],
+  "scores.csv": [
+    "MIT-WAL/evidence-grounded-ai-exposure",
+    "331551e92c893e9217821a49437d9f13acfa09c3",
+    "task_exposure_beta_hat.csv",
+    "41027cc535b63665a0d3de0c409b0e12c123ff321bd9f6cf90c7411a6b310fb0"
+  ],
+  "roles.csv": [
+    "MIT-WAL/evidence-grounded-ai-exposure",
+    "331551e92c893e9217821a49437d9f13acfa09c3",
+    "occupation_exposure.csv",
+    "c6c0814ee77fc800636c68461730f7a5aa2840c82513f4df19fcea55a96833ee"
+  ],
+  "usage.csv": [
+    "Anthropic/EconomicIndex",
+    "f2c8dc763ffb71835f6d1a05b76cd4e67351c2a9",
+    "labor_market_impacts/2026_12/job_exposure.csv",
+    "f389916ccd58cafb20fe2dc4baf40c12f4f666899c0619788f59b4c0f2b9811b"
+  ],
+  "onet.duckdb": [
+    "Nason/onet-database",
+    "957293696800171f2378e5a1ca6bbd8ed1f43539",
+    "onet.duckdb",
+    "cf7e234ffef4b188fac5669fb7cc236983370f532edb7f43a274638b8fc9cb14"
+  ]
+}

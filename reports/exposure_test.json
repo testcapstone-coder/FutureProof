@@ -1,0 +1,16 @@
+{
+  "model": "MiniLM",
+  "epoch": 2,
+  "max_tokens": 96,
+  "seed": 42,
+  "batch_size": 32,
+  "epochs_requested": 2,
+  "test_tasks": 2678,
+  "test_occupations": 139,
+  "device": "cuda",
+  "test_seconds_including_reload": 1.1782569089999697,
+  "constant": 0.0807656156632946,
+  "mae": 0.12468638542194557,
+  "rmse": 0.18527028022088746,
+  "band_accuracy": 0.6639283047050037
+}

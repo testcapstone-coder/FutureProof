@@ -1,0 +1,11 @@
+{
+  "task_text_rows": 19265,
+  "task_labels": 18205,
+  "matched_task_rows": 18203,
+  "unique_task_examples": 16931,
+  "scored_occupations": 923,
+  "career_catalog": 910,
+  "skills": 35,
+  "with_usage_context": 868,
+  "missing_usage_context": 42
+}

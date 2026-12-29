@@ -1,0 +1,10 @@
+{
+  "model": "MiniLM",
+  "mix": 0.5,
+  "folder": "mn",
+  "test_titles": 455,
+  "catalogue_size": 910,
+  "top_1": 0.4065934065934066,
+  "top_5": 0.6,
+  "mrr": 0.4965855547107161
+}
